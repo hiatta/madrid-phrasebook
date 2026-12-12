@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phrasebook</title>
+<meta name="description" content="A Madrid Spanish phrasebook that works offline.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Phrasebook">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14110e">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#14110e; --surface:#1f1a16; --surface2:#2a241f; --line:#352d27;
+  --text:#f7f1e8; --muted:#b0a497; --dim:#85796d;
+  --saffron:#f4b740; --ink:#1c1206; --red:#e0533d;
+  --r:18px;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--text);background:var(--bg);font:17px/1.35 var(--font);
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body.noscroll{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-user-select:none;user-select:none;text-align:inherit}
+input,textarea{font:inherit}
+svg{display:block}
+#view{padding:calc(var(--st) + 14px) 16px calc(var(--sb) + 100px);max-width:640px;margin:0 auto}
+
+/* headings */
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--saffron);font-weight:700}
+h1{font-family:var(--round);font-size:44px;line-height:1.02;margin:4px 0 16px;font-weight:800;letter-spacing:-.015em}
+h1.s{font-size:34px;margin-bottom:8px}
+.lead{color:var(--muted);margin:0 0 18px;font-size:16px}
+.sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:26px 4px 10px}
+
+/* search */
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 6px 0 12px;height:48px;margin:0}
+.search svg{width:20px;height:20px;color:var(--dim);flex:none}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:17px;height:100%;-webkit-appearance:none;appearance:none}
+.search input::placeholder{color:var(--dim)}
+.search input::-webkit-search-cancel-button{display:none}
+.clr{width:36px;height:36px;display:grid;place-items:center;color:var(--dim)}
+.clr[hidden]{display:none}
+
+/* quick chips */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:10px 15px;font-weight:600;font-size:15px;white-space:nowrap}
+.chip:active{background:var(--line)}
+
+/* topic grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:116px;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;background:hsl(4 60% 45% / .14);border-color:hsl(4 60% 50% / .35)}
+.ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:25px;background:hsl(var(--h) 70% 58% / .17);flex:none}
+.tile .nm{font-family:var(--round);font-weight:700;font-size:17px;line-height:1.15}
+.tile .ct{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* phrase list */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ph{display:flex;gap:10px;padding:14px 12px 14px 16px;align-items:flex-start;cursor:pointer}
+.ph + .ph{border-top:1px solid var(--line)}
+.ph:active{background:var(--surface2)}
+.ph-main{flex:1;min-width:0}
+.cat-l{font-size:12px;color:var(--dim);font-weight:600;margin-bottom:3px}
+.en{font-size:15px;color:var(--muted)}
+.es{font-size:21px;font-weight:650;line-height:1.22;margin-top:3px;letter-spacing:-.005em;overflow-wrap:anywhere}
+.hr .es{margin-top:0;font-size:20px}
+.hr .en{margin-top:3px;color:var(--text);opacity:.82}
+.say{font-size:15px;color:var(--saffron);margin-top:4px;opacity:.92}
+.say b{font-weight:800}
+.note{font-size:14px;color:var(--dim);margin-top:6px;line-height:1.38}
+.ph-act{display:flex;flex-direction:column;gap:6px;flex:none}
+.ib{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);color:var(--text)}
+.ib svg{width:20px;height:20px}
+.ib.on{color:var(--saffron)}
+.ib:active{background:var(--line)}
+
+/* category page */
+.back{display:inline-flex;align-items:center;gap:2px;color:var(--saffron);font-weight:600;font-size:17px;height:40px;margin:-4px 0 6px -6px;padding-right:10px}
+.back svg{width:24px;height:24px}
+.cat-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.cat-head h2{font-family:var(--round);font-size:30px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+.tip{background:hsl(40 85% 60% / .09);border:1px solid hsl(40 85% 60% / .24);border-radius:16px;padding:12px 14px;font-size:15px;color:#ece1d2;line-height:1.45;margin-bottom:14px}
+.tip-l{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--saffron);font-weight:800;margin-bottom:4px}
+
+/* cards & forms */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 4px;font-family:var(--round);font-size:19px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.field input,.field textarea{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:17px;padding:12px;outline:0;resize:none;-webkit-appearance:none;appearance:none}
+.field input:focus,.field textarea:focus{border-color:var(--saffron)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);border-radius:12px;padding:3px}
+.seg button{height:42px;border-radius:10px;font-weight:600;color:var(--muted);text-align:center}
+.seg button.on{background:var(--saffron);color:var(--ink)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tg{padding:9px 14px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:15px;font-weight:600}
+.tg.on{background:hsl(40 85% 60% / .16);border-color:var(--saffron);color:var(--saffron)}
+.check{display:flex;align-items:center;gap:10px;font-size:16px;margin:0 0 14px}
+.check input{width:22px;height:22px;accent-color:var(--saffron);margin:0}
+.bigbtn{width:100%;height:54px;border-radius:15px;background:var(--saffron);color:var(--ink);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.bigbtn svg{width:20px;height:20px}
+.bigbtn.alt{background:var(--surface2);color:var(--text)}
+.bigbtn:active{filter:brightness(.92)}
+.guide{margin:0;padding:0;list-style:none;font-size:15px;color:var(--muted)}
+.guide li{padding:7px 0;border-top:1px solid var(--line)}
+.guide li:first-child{border-top:0;padding-top:0}
+.guide b{color:var(--saffron)}
+.foot{text-align:center;color:var(--dim);font-size:13px;margin:22px 0 0}
+
+/* price helper */
+.price-row{display:flex;gap:8px;align-items:center}
+.price-row .field{flex:1;margin:0}
+.price-out{margin-top:12px;font-size:21px;font-weight:650;min-height:1.3em}
+.price-out small{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-top:4px}
+
+/* banner / empty */
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:12px 8px 12px 14px;margin:14px 0 0;font-size:15px;color:var(--muted)}
+.banner b{color:var(--text)}
+.banner .clr{flex:none;margin-top:-6px}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.empty svg{width:40px;height:40px;margin:0 auto 10px;color:var(--dim)}
+
+/* tab bar */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:rgb(20 17 14 / .86);
+  -webkit-backdrop-filter:saturate(1.5) blur(20px);backdrop-filter:saturate(1.5) blur(20px);border-top:1px solid var(--line);
+  padding:6px 8px calc(var(--sb) + 6px)}
+#tabs .in{display:flex;width:100%;max-width:640px}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--dim);padding:4px 0;text-align:center}
+#tabs button.on{color:var(--saffron)}
+#tabs svg{width:27px;height:27px}
+
+/* show mode */
+#show{position:fixed;inset:0;z-index:50;background:#0c0a08;display:flex;flex-direction:column;
+  padding:calc(var(--st) + 10px) 22px calc(var(--sb) + 18px);touch-action:none}
+#show[hidden]{display:none}
+.sh-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{height:42px;padding:0 16px;border-radius:999px;background:#2a231e;font-weight:600;font-size:16px;display:flex;align-items:center;gap:6px}
+.pill svg{width:20px;height:20px}
+.pill.on{color:var(--saffron)}
+.pill[hidden]{display:none}
+.sh-body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}
+.sh-es{font-weight:700;line-height:1.12;white-space:pre-line;letter-spacing:-.01em;color:#fff;overflow-wrap:break-word;hyphens:manual}
+.sh-say{color:var(--saffron);font-size:20px;margin-top:18px;line-height:1.35}
+.sh-say b{font-weight:800}
+.sh-en{color:var(--muted);font-size:16px;margin:10px 0 16px;border-top:1px solid #2a231e;padding-top:12px;white-space:pre-line}
+.sh-en:empty{display:none}
+.sh-btns{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+
+/* toast */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 84px);z-index:60;background:#f7f1e8;color:#1c1206;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;box-shadow:0 8px 30px rgb(0 0 0 / .45);max-width:calc(100% - 32px);text-align:center}
+#toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<main id="view" aria-live="polite"></main>
+
+<nav id="tabs" aria-label="Sections"><div class="in">
+  <button data-act="tab" data-tab="phrases" class="on" aria-label="Phrases">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5H4.5z"/><path d="M8.5 9.5h7M8.5 12h4.5"/></svg>Phrases</button>
+  <button data-act="tab" data-tab="saved" aria-label="Saved">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></svg>Saved</button>
+  <button data-act="tab" data-tab="hear" aria-label="What you'll hear">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5a5 5 0 0 1 10 0c0 3.2-3.2 3.9-3.4 7a2.6 2.6 0 0 1-5.1.6"/><path d="M10 9.7a2 2 0 0 1 4 0c0 1.2-1.4 1.6-1.4 2.8"/></svg>Hear</button>
+  <button data-act="tab" data-tab="me" aria-label="Me">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5"/></svg>Me</button>
+</div></nav>
+
+<div id="show" role="dialog" aria-modal="true" aria-label="Show phrase" hidden>
+  <div class="sh-top">
+    <button class="pill" data-act="closeshow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button>
+    <button class="pill" id="shStar" data-act="favshow" aria-label="Save"></button>
+  </div>
+  <div class="sh-body" id="shBody">
+    <div class="sh-es" id="shEs" lang="es"></div>
+    <div class="sh-say" id="shSay"></div>
+  </div>
+  <div class="sh-en" id="shEn"></div>
+  <div class="sh-btns">
+    <button class="bigbtn" data-act="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9.3v5.4h3.6l4.9 4V5.3L7.6 9.3z"/><path d="M15.6 8.6a4.6 4.6 0 0 1 0 6.8M18.3 6a8.3 8.3 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Play</button>
+    <button class="bigbtn alt" data-act="playslow">Slow</button>
+  </div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="phrases.js"></script>
+<script>
+(function(){
+"use strict";
+var VERSION = "1.0";
+
+/* ---------- helpers ---------- */
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+var store = {
+  get: function(k, d){ try { var v = localStorage.getItem("pb." + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set: function(k, v){ try { localStorage.setItem("pb." + k, JSON.stringify(v)); } catch(e){} }
+};
+
+var I = {
+  speaker: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9.3v5.4h3.6l4.9 4V5.3L7.6 9.3z"/><path d="M15.6 8.6a4.6 4.6 0 0 1 0 6.8M18.3 6a8.3 8.3 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></svg>',
+  starOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+};
+
+/* ---------- data ---------- */
+var CATS = window.PB_CATS, ALLERGENS = window.PB_ALLERGENS, HEAR_GROUPS = window.PB_HEAR_GROUPS;
+var catById = {}; CATS.forEach(function(c){ catById[c.id] = c; });
+var PH = window.PB_PHRASES.map(function(r){ return { id: r[0] + "|" + r[2], cat: r[0], en: r[1], es: r[2], say: r[3] || "", note: r[4] || "" }; });
+var phById = {}; PH.forEach(function(p){ phById[p.id] = p; });
+var HR = window.PB_HEAR.map(function(r, i){ return { id: "h" + i, g: r[0], es: r[1], en: r[2], note: r[3] || "" }; });
+var counts = {}; PH.forEach(function(p){ counts[p.cat] = (counts[p.cat] || 0) + 1; });
+var QUICK = ["basics|No hablo español", "eat|La cuenta, por favor", "basics|¿Dónde está el baño?", "eat|Una mesa para dos, por favor", "basics|¿Habla inglés?", "eat|Agua del grifo, por favor"];
+var SYN = { bill:"check", toilet:"restroom", toilets:"restroom", bathroom:"restroom", washroom:"restroom", wc:"restroom", loo:"restroom",
+  cab:"taxi", subway:"metro", underground:"metro", tube:"metro", drugstore:"pharmacy", chemist:"pharmacy", thanks:"thank",
+  hi:"hi", cashpoint:"atm", allergic:"allergy", coffee:"coffee", reservation:"reservation", booking:"reservation" };
+
+/* ---------- user state ---------- */
+var gender = store.get("gender", "m");
+var favs = new Set(store.get("favs", []));
+var me = store.get("me", { hotel: "", addr: "", phone: "" });
+var allergy = store.get("allergy", { list: [], severe: false });
+var state = { tab: "phrases", cat: null, q: "" };
+
+var gx = function(s){ return String(s).replace(/\{([^|}]*)\|([^}]*)\}/g, function(m, a, b){ return gender === "f" ? b : a; }); };
+var norm = function(s){ return gx(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿¡?!.,…'’"()\/:;]/g, " ").toLowerCase().replace(/\s+/g, " ").trim(); };
+var fmtSay = function(s){ return esc(gx(s)).replace(/\b([A-Z]{2,})\b/g, "<b>$1</b>"); };
+
+/* ---------- speech ---------- */
+var voice = null, hasTTS = "speechSynthesis" in window;
+function pickVoice(){
+  if (!hasTTS) return;
+  var vs = speechSynthesis.getVoices() || [];
+  var es = vs.filter(function(v){ return /^es[-_]ES/i.test(v.lang); });
+  voice = es.find(function(v){ return /m[oó]nica|premium|enhanced|mejorad/i.test(v.name); }) ||
+          es.find(function(v){ return !/eloquence/i.test(v.voiceURI || ""); }) ||
+          es[0] || vs.find(function(v){ return /^es/i.test(v.lang); }) || null;
+}
+if (hasTTS) { pickVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch(e){ speechSynthesis.onvoiceschanged = pickVoice; } }
+function speak(t, slow){
+  if (!hasTTS) { toast("Audio isn’t available here. Use Show mode instead."); return; }
+  var text = gx(t).replace(/…/g, " ").replace(/\s\/\s/g, ", ").replace(/\n+/g, ". ").replace(/•/g, "").replace(/\s+/g, " ").trim();
+  if (!text) return;
+  var go = function(){
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "es-ES"; if (voice) u.voice = voice;
+    u.rate = slow ? 0.6 : 0.9;
+    speechSynthesis.speak(u);
+  };
+  if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 80); } else go();
+}
+
+/* ---------- Spanish price words ---------- */
+var U = ["cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciséis","diecisiete","dieciocho","diecinueve","veinte","veintiuno","veintidós","veintitrés","veinticuatro","veinticinco","veintiséis","veintisiete","veintiocho","veintinueve"];
+var T = {3:"treinta",4:"cuarenta",5:"cincuenta",6:"sesenta",7:"setenta",8:"ochenta",9:"noventa"};
+var H = {1:"ciento",2:"doscientos",3:"trescientos",4:"cuatrocientos",5:"quinientos",6:"seiscientos",7:"setecientos",8:"ochocientos",9:"novecientos"};
+function w100(n){ if (n < 30) return U[n]; var t = Math.floor(n / 10), u = n % 10; return T[t] + (u ? " y " + U[u] : ""); }
+function w1000(n){ if (n === 100) return "cien"; var h = Math.floor(n / 100), r = n % 100; return (h ? H[h] : "") + (h && r ? " " : "") + (r || !h ? w100(r) : ""); }
+function apoc(s){ return s.replace(/veintiuno$/, "veintiún").replace(/(^|\s)uno$/, "$1un"); }
+function words(n){ if (n < 1000) return w1000(n); var th = Math.floor(n / 1000), r = n % 1000; return (th === 1 ? "mil" : apoc(w1000(th)) + " mil") + (r ? " " + w1000(r) : ""); }
+function priceWords(v){
+  v = String(v).trim().replace(/€/g, "").replace(/\s/g, "");
+  if (!v) return null;
+  var m = v.match(/^(\d{1,5})?(?:[.,](\d{0,2}))?$/); if (!m || (!m[1] && !m[2])) return { err: true };
+  var e = parseInt(m[1] || "0", 10), c = m[2] ? parseInt((m[2] + "0").slice(0, 2), 10) : 0;
+  var eW = e === 1 ? "un euro" : apoc(words(e)) + " euros";
+  var cW = c === 1 ? "un céntimo" : apoc(words(c)) + " céntimos";
+  if (e && c) return { main: eW + " con " + words(c), alt: "Often shortened to “" + words(e) + " con " + words(c) + "”" };
+  if (c) return { main: cW };
+  return { main: eW };
+}
+
+/* ---------- render ---------- */
+function rowHTML(p, showCat){
+  var on = favs.has(p.id), c = catById[p.cat];
+  return '<div class="ph" data-act="show" data-id="' + esc(p.id) + '"><div class="ph-main">' +
+    (showCat ? '<div class="cat-l">' + c.icon + " " + esc(c.name) + "</div>" : "") +
+    '<div class="en">' + esc(gx(p.en)) + '</div><div class="es" lang="es">' + esc(gx(p.es)) + "</div>" +
+    (p.say ? '<div class="say">' + fmtSay(p.say) + "</div>" : "") +
+    (p.note ? '<div class="note">' + esc(p.note) + "</div>" : "") +
+    '</div><div class="ph-act"><button class="ib" data-act="speak" data-id="' + esc(p.id) + '" aria-label="Play">' + I.speaker + "</button>" +
+    '<button class="ib' + (on ? " on" : "") + '" data-act="fav" data-id="' + esc(p.id) + '" aria-label="' + (on ? "Remove from saved" : "Save") + '">' + (on ? I.starOn : I.star) + "</button></div></div>";
+}
+function hRow(h){
+  return '<div class="ph hr" data-act="hspeak" data-id="' + h.id + '"><div class="ph-main"><div class="es" lang="es">' + esc(h.es) + '</div><div class="en">' + esc(h.en) + "</div>" +
+    (h.note ? '<div class="note">' + esc(h.note) + "</div>" : "") + '</div><div class="ph-act"><span class="ib">' + I.speaker + "</span></div></div>";
+}
+function isIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function isStandalone(){ return navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+
+function homeBody(){
+  var h = "";
+  if (isIOS() && !isStandalone() && !store.get("hintClosed", false)) {
+    h += '<div class="banner"><div><b>Install this app:</b> tap Share, then <b>Add to Home Screen</b>, and keep “Open as Web App” on.</div><button class="clr" data-act="closehint" aria-label="Dismiss">' + I.x + "</button></div>";
+  }
+  h += '<div class="sec">Quick show</div><div class="chips">' + QUICK.map(function(id){ var p = phById[id]; return p ? '<button class="chip" data-act="show" data-id="' + esc(id) + '" lang="es">' + esc(gx(p.es)) + "</button>" : ""; }).join("") + "</div>";
+  h += '<div class="sec">Topics</div><div class="grid">' + CATS.map(function(c){
+    return '<button class="tile' + (c.wide ? " wide" : "") + '" style="--h:' + c.hue + '" data-act="cat" data-id="' + c.id + '"><span class="ic">' + c.icon + '</span><span><span class="nm">' + esc(c.name) + '</span><br><span class="ct">' + counts[c.id] + " phrases</span></span></button>";
+  }).join("") + "</div>";
+  return h;
+}
+function searchBody(q){
+  var n = norm(q); if (!n) return homeBody();
+  var terms = n.split(" ").map(function(t){ return SYN[t] || t; });
+  var match = function(s){ return terms.every(function(t){ return s.indexOf(t) !== -1; }); };
+  var ps = PH.filter(function(p){ return match(norm(p.en + " " + p.es + " " + p.note + " " + catById[p.cat].name)); });
+  var lead = terms.join(" ");
+  ps.sort(function(a, b){ return (norm(b.en).indexOf(lead) === 0) - (norm(a.en).indexOf(lead) === 0); });
+  var hs = HR.filter(function(h){ return match(norm(h.es + " " + h.en + " " + h.note)); });
+  if (!ps.length && !hs.length) return '<div class="empty"><p>No matches for “' + esc(q) + '”.<br>Try a simple word like “water”, “check” or “taxi”.</p></div>';
+  return (ps.length ? '<div class="sec">' + ps.length + " phrase" + (ps.length > 1 ? "s" : "") + '</div><div class="list">' + ps.slice(0, 80).map(function(p){ return rowHTML(p, true); }).join("") + "</div>" : "") +
+         (hs.length ? '<div class="sec">What you’ll hear</div><div class="list">' + hs.map(hRow).join("") + "</div>" : "");
+}
+function phrasesView(){
+  return '<div class="eyebrow">Madrid phrasebook</div><h1>¡Hola!</h1>' +
+    '<form class="search" id="sform" role="search" action="#"><span>' + I.search + '</span><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search: water, check, taxi…" value="' + esc(state.q) + '" aria-label="Search phrases"><button type="button" class="clr" id="qclr" data-act="clearq" aria-label="Clear"' + (state.q ? "" : " hidden") + ">" + I.x + "</button></form>" +
+    '<div id="pbody">' + (state.q ? searchBody(state.q) : homeBody()) + "</div>";
+}
+function priceCard(){
+  return '<div class="card"><h3>Price helper</h3><p class="sub">Type a price to see and hear how it’s said.</p><div class="price-row"><label class="field"><input id="priceIn" inputmode="decimal" autocomplete="off" placeholder="12,50 €" aria-label="Price in euros"></label><button class="ib" data-act="pricespeak" aria-label="Play price">' + I.speaker + '</button></div><div class="price-out" id="priceOut" lang="es"></div></div>';
+}
+function catView(c){
+  var items = PH.filter(function(p){ return p.cat === c.id; });
+  return '<button class="back" data-act="back">' + I.back + "Topics</button>" +
+    '<div class="cat-head"><span class="ic" style="--h:' + c.hue + '">' + c.icon + "</span><h2>" + esc(c.name) + "</h2></div>" +
+    (c.tip ? '<div class="tip"><div class="tip-l">Local tip</div>' + esc(c.tip) + "</div>" : "") +
+    (c.id === "num" ? priceCard() : "") +
+    '<div class="list">' + items.map(function(p){ return rowHTML(p); }).join("") + "</div>";
+}
+function savedView(){
+  var items = Array.from(favs).map(function(id){ return phById[id]; }).filter(Boolean);
+  return '<div class="eyebrow">Your shortlist</div><h1 class="s">Saved</h1>' +
+    (items.length ? '<p class="lead">Tap a phrase to show it full-screen.</p><div class="list">' + items.map(function(p){ return rowHTML(p, true); }).join("") + "</div>"
+                  : '<div class="empty">' + I.star + "<p>Tap the star on any phrase to keep it here for quick access.</p></div>");
+}
+function hearView(){
+  return '<div class="eyebrow">Listen for</div><h1 class="s">What you’ll hear</h1><p class="lead">Things people will say to you. Tap one to hear how it sounds.</p>' +
+    HEAR_GROUPS.map(function(g){ return '<div class="sec">' + esc(g.name) + '</div><div class="list">' + HR.filter(function(h){ return h.g === g.id; }).map(hRow).join("") + "</div>"; }).join("");
+}
+function swStatusText(){
+  var parts = [];
+  if (isStandalone()) parts.push("Installed on your Home Screen.");
+  else if (isIOS()) parts.push("Not installed yet: in Safari tap Share, then Add to Home Screen.");
+  if ("serviceWorker" in navigator && navigator.serviceWorker.controller) parts.push("Saved for offline use ✓");
+  else parts.push("Open the app once with an internet connection to save it for offline use.");
+  return parts.join(" ");
+}
+function meView(){
+  return '<div class="eyebrow">Personal cards</div><h1 class="s">Me</h1><p class="lead">Everything you enter here stays on this phone.</p>' +
+    '<div class="card"><h3>Phrases for</h3><p class="sub">A few words change depending on who’s speaking, like <i>encantado</i> / <i>encantada</i>.</p>' +
+      '<div class="seg"><button data-act="gender" data-g="m" class="' + (gender === "m" ? "on" : "") + '">A man</button><button data-act="gender" data-g="f" class="' + (gender === "f" ? "on" : "") + '">A woman</button></div></div>' +
+    '<div class="card"><h3>Address card</h3><p class="sub">For taxi drivers. Add your hotel, or wherever you’re heading.</p>' +
+      '<label class="field"><span>Name</span><input id="meHotel" autocomplete="off" placeholder="Hotel name" value="' + esc(me.hotel) + '"></label>' +
+      '<label class="field"><span>Address</span><textarea id="meAddr" rows="2" placeholder="Street and number, Madrid">' + esc(me.addr) + "</textarea></label>" +
+      '<label class="field"><span>Phone (optional)</span><input id="mePhone" type="tel" autocomplete="off" placeholder="+34 …" value="' + esc(me.phone) + '"></label>' +
+      '<button class="bigbtn" data-act="showaddr">' + I.expand + "Show to driver</button></div>" +
+    '<div class="card"><h3>Allergy card</h3><p class="sub">Pick what applies, then show it to your server.</p><div class="toggles">' +
+      ALLERGENS.map(function(a){ return '<button class="tg' + (allergy.list.indexOf(a[0]) !== -1 ? " on" : "") + '" data-act="allergen" data-k="' + a[0] + '">' + esc(a[1]) + "</button>"; }).join("") +
+      '</div><label class="check"><input type="checkbox" id="alSevere"' + (allergy.severe ? " checked" : "") + "> It’s a severe allergy</label>" +
+      '<button class="bigbtn" data-act="showallergy">' + I.expand + "Show allergy card</button></div>" +
+    '<div class="card"><h3>Reading the pronunciation</h3><ul class="guide">' +
+      "<li><b>CAPS</b> = stress that part: <i>gracias</i> = <b>GRAH</b>-thyahs</li>" +
+      "<li><b>th</b> = like “think”. In Madrid, c and z sound this way: <i>gracias</i>, <i>cerveza</i></li>" +
+      "<li><b>h</b> = a breathy, throaty h for Spanish j and g: <i>tarjeta</i> = tar-<b>HEH</b>-tah</li>" +
+      "<li><b>rr</b> = a rolled r. Don’t worry if you can’t: people will understand you</li>" +
+      "<li>Vowels are short and clean: ah, eh, ee, oh, oo</li></ul></div>" +
+    '<div class="card"><h3>Offline & updates</h3><p class="sub" id="swStatus">' + esc(swStatusText()) + '</p><button class="bigbtn alt" data-act="update">Check for updates</button></div>' +
+    '<p class="foot">Phrasebook ' + VERSION + " · " + PH.length + " phrases</p>";
+}
+
+function render(){
+  document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab === state.tab); });
+  var v = $("#view"), html;
+  if (state.tab === "phrases") html = state.cat && catById[state.cat] ? catView(catById[state.cat]) : phrasesView();
+  else if (state.tab === "saved") html = savedView();
+  else if (state.tab === "hear") html = hearView();
+  else html = meView();
+  v.innerHTML = html;
+}
+
+/* ---------- navigation ---------- */
+var suppressPop = false;
+function openCat(id){ state.cat = id; history.pushState({ cat: id }, ""); render(); window.scrollTo(0, 0); }
+function closeCat(){
+  if (history.state && history.state.cat) history.back();
+  else { state.cat = null; render(); }
+}
+function setTab(t){
+  if (t === state.tab && !state.cat) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  state.tab = t; state.cat = null; render(); window.scrollTo(0, 0);
+}
+window.addEventListener("popstate", function(e){
+  if (suppressPop) { suppressPop = false; return; }
+  if (!$("#show").hidden) { hideShow(); return; }
+  var s = e.state || {};
+  state.cat = s.cat || null; if (state.cat) state.tab = "phrases";
+  render();
+});
+
+/* ---------- show mode ---------- */
+var cur = null, wake = null;
+function setShowStar(){
+  var b = $("#shStar");
+  if (!cur || !cur.id) { b.hidden = true; return; }
+  var on = favs.has(cur.id); b.hidden = false;
+  b.classList.toggle("on", on); b.innerHTML = (on ? I.starOn : I.star) + (on ? "Saved" : "Save");
+}
+function openShow(o){
+  cur = o;
+  $("#shEs").textContent = gx(o.es);
+  $("#shSay").innerHTML = o.say ? fmtSay(o.say) : "";
+  $("#shEn").textContent = o.en ? gx(o.en) : "";
+  setShowStar();
+  $("#show").hidden = false; document.body.classList.add("noscroll");
+  history.pushState({ cat: state.cat, show: 1 }, "");
+  fitShow(); requestAnimationFrame(fitShow);
+  try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then(function(w){ wake = w; }).catch(function(){}); } catch(e){}
+}
+function hideShow(){
+  $("#show").hidden = true; document.body.classList.remove("noscroll");
+  try { if (wake) wake.release(); } catch(e){} wake = null;
+  if (hasTTS) speechSynthesis.cancel();
+}
+function closeShow(){ if ($("#show").hidden) return; hideShow(); suppressPop = true; history.back(); }
+function fitShow(){
+  var box = $("#shBody"), es = $("#shEs"), say = $("#shSay");
+  if ($("#show").hidden) return;
+  var len = es.textContent.length;
+  var size = Math.min(88, Math.max(30, window.innerWidth / (len < 12 ? 4.2 : 5.2)));
+  var avail = function(){ return box.clientHeight - (say.offsetHeight ? say.offsetHeight + 18 : 0); };
+  es.style.fontSize = size + "px";
+  var guard = 0;
+  while ((es.scrollHeight > avail() || es.scrollWidth > es.clientWidth + 1) && size > 22 && guard++ < 80) { size -= 2; es.style.fontSize = size + "px"; }
+}
+window.addEventListener("resize", fitShow);
+
+/* ---------- actions ---------- */
+function toggleFav(id){
+  if (favs.has(id)) favs.delete(id); else favs.add(id);
+  store.set("favs", Array.from(favs));
+}
+function refreshFavButtons(id){
+  var on = favs.has(id);
+  document.querySelectorAll('#view [data-act="fav"]').forEach(function(b){
+    if (b.dataset.id !== id) return;
+    b.classList.toggle("on", on); b.innerHTML = on ? I.starOn : I.star; b.setAttribute("aria-label", on ? "Remove from saved" : "Save");
+  });
+}
+var tt;
+function toast(msg, onTap){
+  var t = $("#toast"); t.textContent = msg; t.hidden = false; t.onclick = onTap || function(){ t.hidden = true; };
+  clearTimeout(tt); tt = setTimeout(function(){ t.hidden = true; }, onTap ? 9000 : 2800);
+}
+function addrCard(){
+  if (!me.hotel.trim() && !me.addr.trim()) { toast("Add a name or address first"); return; }
+  var es = "Por favor, a esta dirección:\n\n" + [me.hotel.trim(), me.addr.trim()].filter(Boolean).join("\n") + (me.phone.trim() ? "\n\nTel. " + me.phone.trim() : "");
+  openShow({ es: es, en: "To this address, please." });
+}
+function allergyCard(){
+  var picked = ALLERGENS.filter(function(a){ return allergy.list.indexOf(a[0]) !== -1; });
+  if (!picked.length) { toast("Pick at least one allergy first"); return; }
+  var es = "Tengo alergia a:\n" + picked.map(function(a){ return "• " + a[2]; }).join("\n") +
+    (allergy.severe ? "\n\nEs una alergia grave." : "") +
+    "\n\n" + (picked.length > 1 ? "¿Este plato lleva alguno de estos ingredientes?" : "¿Este plato lleva este ingrediente?") +
+    "\nPor favor, avise a la cocina.";
+  var en = "I’m allergic to: " + picked.map(function(a){ return a[1].toLowerCase(); }).join(", ") + "." +
+    (allergy.severe ? " It’s a severe allergy." : "") + " Does this dish contain " + (picked.length > 1 ? "any of these" : "it") + "? Please tell the kitchen.";
+  openShow({ es: es, en: en });
+}
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-act]"); if (!el) return;
+  var act = el.dataset.act, id = el.dataset.id, p;
+  switch (act) {
+    case "tab": setTab(el.dataset.tab); break;
+    case "cat": openCat(id); break;
+    case "back": closeCat(); break;
+    case "show": p = phById[id]; if (p) openShow({ id: p.id, es: p.es, en: p.en, say: p.say }); break;
+    case "speak": p = phById[id]; if (p) speak(p.es); break;
+    case "hspeak": speak(HR[+id.slice(1)].es); break;
+    case "fav":
+      toggleFav(id);
+      if (state.tab === "saved") render(); else refreshFavButtons(id);
+      break;
+    case "favshow": if (cur && cur.id) { toggleFav(cur.id); setShowStar(); if (state.tab === "saved") render(); else refreshFavButtons(cur.id); } break;
+    case "closeshow": closeShow(); break;
+    case "play": if (cur) speak(cur.es); break;
+    case "playslow": if (cur) speak(cur.es, true); break;
+    case "clearq": state.q = ""; $("#q").value = ""; $("#qclr").hidden = true; $("#pbody").innerHTML = homeBody(); $("#q").focus(); break;
+    case "closehint": store.set("hintClosed", true); el.closest(".banner").remove(); break;
+    case "gender":
+      gender = el.dataset.g; store.set("gender", gender);
+      document.querySelectorAll('[data-act="gender"]').forEach(function(b){ b.classList.toggle("on", b.dataset.g === gender); });
+      toast(gender === "f" ? "Using phrases for a woman" : "Using phrases for a man");
+      break;
+    case "showaddr": addrCard(); break;
+    case "allergen":
+      var k = el.dataset.k, i = allergy.list.indexOf(k);
+      if (i === -1) allergy.list.push(k); else allergy.list.splice(i, 1);
+      store.set("allergy", allergy); el.classList.toggle("on", i === -1);
+      break;
+    case "showallergy": allergyCard(); break;
+    case "pricespeak":
+      var r = priceWords($("#priceIn").value);
+      if (r && r.main) speak(r.main); else toast("Type a price first, like 12,50");
+      break;
+    case "update":
+      if (!("serviceWorker" in navigator)) { toast("Updates need the installed app"); break; }
+      navigator.serviceWorker.getRegistration().then(function(reg){
+        if (!reg) { toast("Open the app online once to enable updates"); return; }
+        toast("Checking…");
+        reg.update().then(function(){ setTimeout(function(){ if (!reg.installing && !reg.waiting) toast("You have the latest version"); }, 1200); })
+                    .catch(function(){ toast("Couldn’t check. Are you online?"); });
+      });
+      break;
+  }
+});
+
+document.addEventListener("input", function(e){
+  var t = e.target;
+  if (t.id === "q") {
+    state.q = t.value; $("#qclr").hidden = !t.value;
+    $("#pbody").innerHTML = t.value.trim() ? searchBody(t.value) : homeBody();
+  } else if (t.id === "meHotel" || t.id === "meAddr" || t.id === "mePhone") {
+    me[{ meHotel: "hotel", meAddr: "addr", mePhone: "phone" }[t.id]] = t.value; store.set("me", me);
+  } else if (t.id === "priceIn") {
+    var r = priceWords(t.value), out = $("#priceOut");
+    if (!r) out.innerHTML = "";
+    else if (r.err) out.innerHTML = '<small>Type a number like 12,50</small>';
+    else out.innerHTML = esc(r.main) + (r.alt ? "<small>" + esc(r.alt) + "</small>" : "");
+  }
+});
+document.addEventListener("change", function(e){
+  if (e.target.id === "alSevere") { allergy.severe = e.target.checked; store.set("allergy", allergy); }
+});
+document.addEventListener("submit", function(e){
+  if (e.target.id === "sform") { e.preventDefault(); var q = $("#q"); if (q) q.blur(); }
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && !$("#show").hidden) closeShow();
+});
+
+/* ---------- offline ---------- */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  var hadController = !!navigator.serviceWorker.controller;
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("./sw.js").catch(function(){}); });
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if (hadController) toast("Phrasebook updated. Tap here to refresh.", function(){ location.reload(); });
+    var s = $("#swStatus"); if (s) s.textContent = swStatusText();
+  });
+}
+
+history.replaceState({}, "");
+render();
+})();
+</script>
+</body>
+</html>
