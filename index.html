@@ -157,6 +157,8 @@ h1.s{font-size:34px;margin-bottom:8px}
 .sh-en{color:var(--muted);font-size:16px;margin:10px 0 16px;border-top:1px solid #2a231e;padding-top:12px;white-space:pre-line}
 .sh-en:empty{display:none}
 .sh-btns{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.sh-hint{margin:10px 0 0;text-align:center;font-size:13px;color:var(--dim)}
+.sh-hint[hidden]{display:none}
 
 /* toast */
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 84px);z-index:60;background:#f7f1e8;color:#1c1206;
@@ -192,6 +194,7 @@ h1.s{font-size:34px;margin-bottom:8px}
     <button class="bigbtn" data-act="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9.3v5.4h3.6l4.9 4V5.3L7.6 9.3z"/><path d="M15.6 8.6a4.6 4.6 0 0 1 0 6.8M18.3 6a8.3 8.3 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Play</button>
     <button class="bigbtn alt" data-act="playslow">Slow</button>
   </div>
+  <p class="sh-hint" id="shHint" hidden>No sound? Check that Silent Mode is off.</p>
 </div>
 
 <div id="toast" role="status" hidden></div>
@@ -200,7 +203,7 @@ h1.s{font-size:34px;margin-bottom:8px}
 <script>
 (function(){
 "use strict";
-var VERSION = "1.0";
+var VERSION = "1.1";
 
 /* ---------- helpers ---------- */
 var $ = function(s, r){ return (r || document).querySelector(s); };
@@ -252,19 +255,49 @@ function pickVoice(){
   voice = es.find(function(v){ return /m[oó]nica|premium|enhanced|mejorad/i.test(v.name); }) ||
           es.find(function(v){ return !/eloquence/i.test(v.voiceURI || ""); }) ||
           es[0] || vs.find(function(v){ return /^es/i.test(v.lang); }) || null;
+  var s = document.getElementById("voiceStatus"); if (s) s.textContent = voiceStatus();
 }
 if (hasTTS) { pickVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch(e){ speechSynthesis.onvoiceschanged = pickVoice; } }
+/* iPhone: don't force a named voice (Safari can silently fail on one); let iOS pick its Spain-Spanish voice.
+   Speak synchronously inside the tap, keep a reference to the utterance, and retry once the other way if it never starts. */
+var IOS = isIOS(), lastU = null, watchdog = null, plays = store.get("plays", 0);
+function makeU(text, slow, useVoice){
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = "es-ES"; u.rate = slow ? 0.6 : 0.9; u.volume = 1;
+  if (useVoice && voice) u.voice = voice;
+  return u;
+}
+function play(text, slow, useVoice, attempt){
+  var u = makeU(text, slow, useVoice), started = false, settled = false;
+  lastU = u;
+  var fallback = function(code){
+    if (settled || lastU !== u) return; settled = true; clearTimeout(watchdog);
+    if (attempt === 1) { try { speechSynthesis.cancel(); } catch(e){} play(text, slow, !useVoice, 2); }
+    else toast("Couldn’t play audio" + (code ? " (" + code + ")" : "") + ". Show mode still works. See “Sound” under Me.");
+  };
+  u.onstart = function(){ started = true; settled = true; clearTimeout(watchdog); onPlayed(); };
+  u.onerror = function(ev){ var c = ev && ev.error; if (c === "interrupted" || c === "canceled") return; if (!started) fallback(c); };
+  try { speechSynthesis.resume(); } catch(e){}
+  speechSynthesis.speak(u);
+  clearTimeout(watchdog);
+  watchdog = setTimeout(function(){ if (!started) fallback(); }, 2000);
+}
+function onPlayed(){
+  plays++; store.set("plays", plays);
+  if (IOS && plays <= 2) toast("No sound? Turn off Silent Mode and turn the volume up.");
+}
 function speak(t, slow){
   if (!hasTTS) { toast("Audio isn’t available here. Use Show mode instead."); return; }
   var text = gx(t).replace(/…/g, " ").replace(/\s\/\s/g, ", ").replace(/\n+/g, ". ").replace(/•/g, "").replace(/\s+/g, " ").trim();
   if (!text) return;
-  var go = function(){
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = "es-ES"; if (voice) u.voice = voice;
-    u.rate = slow ? 0.6 : 0.9;
-    speechSynthesis.speak(u);
-  };
-  if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 80); } else go();
+  if (speechSynthesis.speaking || speechSynthesis.pending) { try { speechSynthesis.cancel(); } catch(e){} }
+  play(text, slow, !IOS, 1);
+}
+function voiceStatus(){
+  if (!hasTTS) return "This browser has no speech support. Show mode still works.";
+  var es = (speechSynthesis.getVoices() || []).filter(function(v){ return /^es[-_]ES/i.test(v.lang); });
+  if (IOS) return es.length ? "Using your iPhone’s Spanish (Spain) voice." : "Safari isn’t reporting a Spanish (Spain) voice yet. Tap Test sound; if it stays silent, see the tips below.";
+  return voice ? "Voice: " + voice.name + " (" + voice.lang + ")" : "No Spanish voice found on this device.";
 }
 
 /* ---------- Spanish price words ---------- */
@@ -375,6 +408,10 @@ function meView(){
       ALLERGENS.map(function(a){ return '<button class="tg' + (allergy.list.indexOf(a[0]) !== -1 ? " on" : "") + '" data-act="allergen" data-k="' + a[0] + '">' + esc(a[1]) + "</button>"; }).join("") +
       '</div><label class="check"><input type="checkbox" id="alSevere"' + (allergy.severe ? " checked" : "") + "> It’s a severe allergy</label>" +
       '<button class="bigbtn" data-act="showallergy">' + I.expand + "Show allergy card</button></div>" +
+    '<div class="card"><h3>Sound</h3><p class="sub" id="voiceStatus">' + esc(voiceStatus()) + '</p>' +
+      '<button class="bigbtn alt" data-act="testsound">' + I.speaker + 'Test sound</button>' +
+      '<ul class="guide" style="margin-top:14px"><li><b>No sound?</b> Turn off Silent Mode (side switch or Control Center) and turn the volume up. Spoken phrases follow the ringer, like game sounds.</li>' +
+      '<li>Still silent? Check Settings → Accessibility → Spoken Content → Voices → Spanish, and make sure a Spain voice is downloaded.</li></ul></div>' +
     '<div class="card"><h3>Reading the pronunciation</h3><ul class="guide">' +
       "<li><b>CAPS</b> = stress that part: <i>gracias</i> = <b>GRAH</b>-thyahs</li>" +
       "<li><b>th</b> = like “think”. In Madrid, c and z sound this way: <i>gracias</i>, <i>cerveza</i></li>" +
@@ -517,6 +554,7 @@ document.addEventListener("click", function(e){
       store.set("allergy", allergy); el.classList.toggle("on", i === -1);
       break;
     case "showallergy": allergyCard(); break;
+    case "testsound": speak("Hola. ¿Qué tal?"); var vs = $("#voiceStatus"); if (vs) vs.textContent = voiceStatus(); break;
     case "pricespeak":
       var r = priceWords($("#priceIn").value);
       if (r && r.main) speak(r.main); else toast("Type a price first, like 12,50");
@@ -567,6 +605,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   });
 }
 
+if (IOS) $("#shHint").hidden = false;
 history.replaceState({}, "");
 render();
 })();

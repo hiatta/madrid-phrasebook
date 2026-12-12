@@ -1,5 +1,5 @@
 /* Offline cache for the phrasebook. Bump VERSION whenever any file changes. */
-const VERSION = "2026-12-12.1";
+const VERSION = "2026-12-12.2";
 const CACHE = "phrasebook-" + VERSION;
 const ASSETS = [
   "./",
